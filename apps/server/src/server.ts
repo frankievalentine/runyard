@@ -1,4 +1,3 @@
-import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { getConnInfo } from "hono/bun";
 import { createApp, type AppDeps } from "./app.ts";
@@ -7,6 +6,7 @@ import { Challenges } from "./auth/passkeys.ts";
 import { FailureLimiter } from "./auth/rate-limit.ts";
 import { pruneSessions } from "./auth/sessions.ts";
 import { SetupCode } from "./auth/setup.ts";
+import { removeSetupFile, setupCodeMessage, writeSetupFile } from "./auth/setup-file.ts";
 import { adminCount } from "./auth/users.ts";
 import { runCommand, type CommandRunner } from "./command.ts";
 import { dataDir } from "./config.ts";
@@ -29,6 +29,7 @@ import { HostKeys } from "./machines/host-keys.ts";
 import { MachineSetupCodes } from "./machines/setup-codes.ts";
 import { TestJobs } from "./pools/test-jobs.ts";
 import { installedPrograms, type SshPrograms } from "./machines/ssh.ts";
+import { preparePrivateDir } from "./private-files.ts";
 import { loadSecretKey, SecretStore } from "./secrets.ts";
 import { setupChecks, type TailnetState } from "./setup/checks.ts";
 import { TailnetListener } from "./tailnet.ts";
@@ -61,7 +62,9 @@ export async function start(dashboard?: DashboardAssets, overrides: StartOverrid
   process.env.TAILSCALE_BE_CLI = "1";
   const run = overrides.run ?? runCommand;
   const dir = dataDir();
-  await mkdir(dir, { recursive: true, mode: 0o700 });
+  await preparePrivateDir(dir);
+  // A code from before this start no longer works.
+  removeSetupFile(dir);
   const db = openDatabase(join(dir, "runyard.db"));
   const secrets = await SecretStore.open(db, await loadSecretKey(process.env, dir));
   const sshPaths = runyardSshPaths(dir);
@@ -74,11 +77,15 @@ export async function start(dashboard?: DashboardAssets, overrides: StartOverrid
     knownHosts: sshPaths.knownHosts,
   };
 
-  const setup = new SetupCode((code) => {
-    console.log(
-      `\nNo admin yet. Open the dashboard and enter this setup code to create one:\n\n    ${code}\n`,
-    );
-  });
+  const setup = new SetupCode(
+    (code) => {
+      // Issued once the listeners are up, so this is where the dashboard answers.
+      const url = process.env.RUNYARD_ORIGIN || tailnet?.url || server.url.href;
+      console.log(`\n${setupCodeMessage({ code, url })}`);
+      writeSetupFile(dir, code, url);
+    },
+    () => removeSetupFile(dir),
+  );
   const tailscale = new TailscaleCli(run);
   const whois = new WhoisCache((ip) => tailscale.whois(ip));
   const tailnetLogin: TailnetLogin = async (c) => {

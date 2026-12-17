@@ -83,6 +83,8 @@ describe("service plans", () => {
       "launchctl bootstrap gui/501 /Users/ci/Library/LaunchAgents/dev.runyard.plist",
     ]);
     expect(plan.commands[0]?.ignoreFailure).toBe(true);
+    // Or launchd creates it for the log, readable by other users.
+    expect(plan.privateDir).toBe("/Users/ci/Library/Application Support/Runyard");
   });
 
   test("Windows: a logon task with no time limit, started by a launcher holding the settings", () => {

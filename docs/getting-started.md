@@ -36,9 +36,10 @@ you connect machines by hand; see [Without Tailscale](operating.md#without-tails
 
 ## 2. Claim it
 
-Runyard prints a one-time setup code when it first starts: in the terminal, or in its log when
-it runs as a service (see [Logs](operating.md#logs)). Open the dashboard, enter the code and
-create the first admin. Runyard then offers to add a passkey, so you can sign in with Touch ID,
+On a new install, `runyard service install` prints the dashboard's address and a one-time setup
+code, as does `runyard` when you run it in a terminal. `runyard setup-code` on the Runyard host
+shows them again until there's an admin. Open the dashboard, enter the code and create the first
+admin. Runyard then offers to add a passkey, so you can sign in with Touch ID,
 Windows Hello or a security key; **Skip for now** leaves it for **Settings ▸ Account**.
 **Getting started** on the Board then walks through the rest.
 

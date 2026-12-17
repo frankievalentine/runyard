@@ -24,7 +24,8 @@ On Linux, let your user fetch tailnet certificates with `sudo tailscale set --op
 - **macOS and Windows:** `runyard.log` in the data directory (see
   [Configuration](reference.md#configuration)).
 
-A fresh install prints its setup code there.
+A fresh install's setup code is there too; `runyard setup-code` shows the current one until the
+first admin is created.
 
 ## Upgrading
 
@@ -57,6 +58,8 @@ openssl rand -base64 32 > docker/runyard.key && chmod 600 docker/runyard.key
 docker compose -f docker/compose.yaml up -d
 docker compose -f docker/compose.yaml logs runyard # the setup code
 ```
+
+`docker compose -f docker/compose.yaml exec runyard runyard setup-code` shows the code again.
 
 The compose file pulls `ghcr.io/frankievalentine/runyard` (for amd64 and arm64): `latest`, or
 the version `RUNYARD_VERSION` names in `docker/.env`. To run a build of your own instead, such as
