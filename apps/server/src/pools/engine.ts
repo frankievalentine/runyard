@@ -147,6 +147,11 @@ export class PoolEngine {
     this.now = deps.now ?? Date.now;
   }
 
+  /** Whether a review's changes or a dispatch are running on any machine. */
+  get busy(): boolean {
+    return this.running.size > 0;
+  }
+
   /** Whether a review's changes or a dispatch are running on the machine. */
   isBusy(machineId: string): boolean {
     return this.running.has(machineId);

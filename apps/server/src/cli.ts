@@ -1,7 +1,9 @@
 import pkg from "../package.json" with { type: "json" };
 import type { DashboardAssets } from "./dashboard.ts";
 import { readSetupState, setupCodeMessage, waitForSetupState } from "./auth/setup-file.ts";
+import { join } from "node:path";
 import { dataDir } from "./config.ts";
+import { openDatabase } from "./db/index.ts";
 import { start } from "./server.ts";
 import { applyPlan, currentContext } from "./service/apply.ts";
 import { installPlan, ServiceError, statusCommand, uninstallPlan } from "./service/plan.ts";
@@ -32,6 +34,13 @@ export async function main(argv: string[], dashboard?: DashboardAssets): Promise
   if (command === "version" || command === "--version") return console.log(pkg.version);
   if (command === "help" || command === "--help" || command === "-h") return console.log(HELP);
   if (command === "setup-code") return showSetupCode();
+  // Run by an older Runyard on the one it downloaded, with RUNYARD_DATA_DIR naming a folder that
+  // holds a copy of its database: proves this one runs here and can migrate it. Later versions
+  // must keep the command, its exit code and its output, or updates to them are refused.
+  if (command === "preflight") {
+    openDatabase(join(dataDir(), "runyard.db")).$client.close();
+    return console.log(pkg.version);
+  }
   if (command === "uninstall") {
     const flags = [sub, ...rest].filter(Boolean) as string[];
     try {

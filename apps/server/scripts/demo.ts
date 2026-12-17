@@ -597,6 +597,11 @@ const {
   },
   // Settings shows the update command for an installed service, rather than none for a checkout.
   install: { kind: "service", binary: "/home/demo/.local/bin/runyard" },
+  // Update in Settings stops at its first check: the demo has no binary or service to replace.
+  serviceManager: {
+    problem: async () => "This is the demo: it has no Runyard service to update.",
+    restart: async () => "This is the demo: it has no Runyard service to restart.",
+  },
   githubApiBase: "https://api.github.demo",
   githubWebBase: "https://github.demo",
 });

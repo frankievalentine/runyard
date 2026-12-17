@@ -36,6 +36,8 @@ import { TailnetListener } from "./tailnet.ts";
 import { WebhookReceiver } from "./webhooks/receiver.ts";
 import { TailscaleCli, WhoisCache } from "./tailscale.ts";
 import { installKind, UpdateChecker } from "./updates/checker.ts";
+import { UpdateInstaller } from "./updates/installer.ts";
+import { serviceManager, type ServiceManager } from "./updates/service-manager.ts";
 import type { InstallKind } from "@runyard/core";
 import pkg from "../package.json" with { type: "json" };
 
@@ -53,6 +55,8 @@ export type StartOverrides = {
   githubWebBase?: string;
   /** How Settings says this Runyard updates, for the demo, which runs from a checkout. */
   install?: { kind: InstallKind; binary: string };
+  /** What restarts Runyard after an update; the demo has no service to restart. */
+  serviceManager?: ServiceManager;
 };
 
 export async function start(dashboard?: DashboardAssets, overrides: StartOverrides = {}) {
@@ -235,6 +239,28 @@ export async function start(dashboard?: DashboardAssets, overrides: StartOverrid
     binary: overrides.install?.binary ?? process.execPath,
   });
   updates.start();
+  const installer = new UpdateInstaller({
+    db,
+    fetch,
+    // The downloaded runyard itself, never the demo's fake machines.
+    run: runCommand,
+    current: pkg.version,
+    install: overrides.install?.kind ?? installKind(),
+    platform: process.platform,
+    arch: process.arch,
+    binary: overrides.install?.binary ?? process.execPath,
+    dataDir: dir,
+    manager:
+      overrides.serviceManager ??
+      serviceManager({
+        platform: process.platform,
+        run: runCommand,
+        uid: process.getuid?.() ?? 0,
+        pid: process.pid,
+      }),
+    busy: () => engine.busy,
+  });
+  installer.finishPending();
   const shared = {
     db,
     setup,
@@ -262,6 +288,7 @@ export async function start(dashboard?: DashboardAssets, overrides: StartOverrid
     dispatcher,
     history,
     updates,
+    installer,
   };
   const deps = (listener: AppDeps["listener"]): AppDeps => ({ ...shared, listener });
 

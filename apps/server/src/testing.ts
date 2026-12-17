@@ -20,6 +20,8 @@ import { SecretStore } from "./secrets.ts";
 import { WebhookReceiver } from "./webhooks/receiver.ts";
 import { setupChecks, type TailnetState } from "./setup/checks.ts";
 import { UpdateChecker } from "./updates/checker.ts";
+import { fakeUpdateHost } from "./updates/fake.ts";
+import { UpdateInstaller } from "./updates/installer.ts";
 import { mkdir, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -165,6 +167,22 @@ export async function testApp(
     binary: "/home/runner/.local/bin/runyard",
     now: () => clock.now,
   });
+  /** The host an update would replace and restart: all fakes, for tests to change. */
+  const updateHost = await fakeUpdateHost(dataDir);
+  const installer = new UpdateInstaller({
+    db,
+    fetch: updateHost.fetch,
+    run: updateHost.run,
+    current: "0.3.0",
+    install: "service",
+    platform: "linux",
+    arch: "x64",
+    binary: updateHost.binary,
+    dataDir,
+    manager: updateHost.manager,
+    busy: () => updateHost.busy,
+    now: () => clock.now,
+  });
   const deps: AppDeps = {
     db,
     monitor,
@@ -201,6 +219,7 @@ export async function testApp(
     dispatcher,
     history,
     updates,
+    installer,
   };
   const app = createApp(deps, options.dashboard);
   return {
@@ -228,6 +247,8 @@ export async function testApp(
     history,
     updates,
     release,
+    installer,
+    updateHost,
   };
 }
 

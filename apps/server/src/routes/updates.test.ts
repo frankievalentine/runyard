@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { createUser } from "../auth/users.ts";
 import { body, send, sessionCookie, testApp } from "../testing.ts";
 import type { UpdateStatus } from "../updates/checker.ts";
+import type { UpdateView } from "./updates.ts";
 
 const PASSWORD = "correct horse battery";
 const RELEASE = {
@@ -109,4 +110,77 @@ test("viewers can see the version but not check or change the setting", async ()
     (await send(app, "PUT", "/api/updates/settings", { enabled: false }, { Cookie: viewer }))
       .status,
   ).toBe(403);
+});
+
+test("an admin updates to the release they confirmed, and it's recorded as theirs", async () => {
+  const { app, admin, release, updateHost } = await signedIn();
+  release.latest = RELEASE;
+  const checked = await body<UpdateView>(
+    send(app, "POST", "/api/updates/check", undefined, { Cookie: admin }),
+  );
+  expect(checked).toMatchObject({ oneClick: true, run: null });
+
+  // A dialog left open since an older release was the latest.
+  const stale = await send(
+    app,
+    "POST",
+    "/api/updates/install",
+    { version: "0.3.5" },
+    { Cookie: admin },
+  );
+  expect(stale.status).toBe(400);
+  expect((await stale.json()) as { error: string }).toEqual({
+    error: "0.3.5 isn't the latest release Runyard found. Check again, then update.",
+  });
+
+  const started = await send(
+    app,
+    "POST",
+    "/api/updates/install",
+    { version: "0.4.0" },
+    { Cookie: admin },
+  );
+  expect(started.status).toBe(202);
+  expect(((await started.json()) as UpdateView).run).toMatchObject({
+    by: "admin",
+    from: "0.3.0",
+    to: "0.4.0",
+    result: null,
+  });
+  for (let i = 0; i < 400 && updateHost.restarts === 0; i++) await Bun.sleep(5);
+  const during = await body<UpdateView>(
+    send(app, "GET", "/api/updates", undefined, { Cookie: admin }),
+  );
+  expect(during.run?.stage).toBe("restarting");
+  const again = await send(
+    app,
+    "POST",
+    "/api/updates/install",
+    { version: "0.4.0" },
+    { Cookie: admin },
+  );
+  expect(again.status).toBe(400);
+});
+
+test("only an admin can update, and viewers see how the last one went", async () => {
+  const { app, admin, viewer, release, updateHost } = await signedIn();
+  release.latest = RELEASE;
+  await send(app, "POST", "/api/updates/check", undefined, { Cookie: admin });
+  const install = (Cookie?: string) =>
+    send(app, "POST", "/api/updates/install", { version: "0.4.0" }, Cookie ? { Cookie } : {});
+  expect((await install()).status).toBe(401);
+  expect((await install(viewer)).status).toBe(403);
+  expect(updateHost.requested).toEqual([]);
+
+  updateHost.problem = "systemd has no runyard service.";
+  await install(admin);
+  let seen: UpdateView | undefined;
+  for (let i = 0; i < 400 && !seen?.run?.result; i++) {
+    await Bun.sleep(5);
+    seen = await body<UpdateView>(send(app, "GET", "/api/updates", undefined, { Cookie: viewer }));
+  }
+  expect(seen?.run).toMatchObject({
+    result: "failed",
+    error: "systemd has no runyard service. Nothing was changed.",
+  });
 });

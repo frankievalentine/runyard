@@ -9,6 +9,7 @@ import { join, resolve } from "node:path";
 import { Glob } from "bun";
 import { operationScript, probeScript, type Operation } from "../src/pools/scripts.ts";
 import { installPlan, statusCommand, uninstallPlan } from "../src/service/plan.ts";
+import { windowsRestartCommand } from "../src/updates/service-manager.ts";
 
 const repo = resolve(import.meta.dir, "../../..");
 const out = await mkdtemp(join(tmpdir(), "runyard-ps1-"));
@@ -36,6 +37,7 @@ try {
     "service-register.ps1": plan.commands[0]!.argv.at(-1)!,
     "service-unregister.ps1": uninstallPlan(ctx).commands[0]!.argv.at(-1)!,
     "service-status.ps1": statusCommand(ctx).at(-1)!,
+    "service-restart.ps1": windowsRestartCommand(),
     "runner-probe.ps1": probeScript(true, [
       { path: "C:\\ProgramData\\Runyard\\runners\\ci\\01", serviceMode: "windows-service" },
     ]),
