@@ -24,7 +24,7 @@ runyard service install   # keep it running
 ```
 
 The installers download the latest [release](https://github.com/frankievalentine/runyard/releases)
-and check its checksum; `RUNYARD_VERSION=0.3.0` pins a version.
+and check its checksum; `RUNYARD_VERSION=0.4.0` pins a version.
 
 To run the Runyard host in Docker instead of installing it, see [Docker](operating.md#docker).
 Either way, runner machines are added from the dashboard over SSH.

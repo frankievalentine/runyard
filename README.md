@@ -73,7 +73,7 @@ runyard service install   # keep it running
 ```
 
 The installers download the latest [release](https://github.com/frankievalentine/runyard/releases)
-and check its checksum; `RUNYARD_VERSION=0.3.0` pins a version.
+and check its checksum; `RUNYARD_VERSION=0.4.0` pins a version.
 
 `runyard service install` prints Runyard's address (`https://<machine>.<tailnet>.ts.net:7443` with
 Tailscale, otherwise `http://127.0.0.1:7420`) and a one-time setup code; `runyard setup-code`
