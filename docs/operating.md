@@ -24,18 +24,61 @@ On Linux, let your user fetch tailnet certificates with `sudo tailscale set --op
 - **macOS and Windows:** `runyard.log` in the data directory (see
   [Configuration](reference.md#configuration)).
 
-A fresh install prints its setup code there.
+A fresh install's setup code is there too; `runyard setup-code` shows the current one until the
+first admin is created.
 
 ## Upgrading
 
-**Settings ▸ This host ▸ Version** shows which Runyard runs and, once a day, asks GitHub for the latest
-release. When there's a newer one, it gives admins the command that updates this host the way it
-was installed, to copy and run in a terminal there; Runyard doesn't replace itself. Admins can
-turn the daily check off there, and **Check now** checks whenever they like.
+**Settings ▸ This host ▸ Version** shows which Runyard runs and, once a day, asks GitHub for the
+latest release. Admins can turn the daily check off there, and **Check now** checks whenever they
+like. What it offers when there's a newer release depends on how Runyard runs:
 
-By hand: run the installer again, then `runyard service install`, which restarts the service on the new
-version. The installer takes the latest release; set `RUNYARD_VERSION` to install a particular
-one, such as an earlier version to roll back. Open dashboard tabs say when the server is serving a newer dashboard than they loaded.
+- **As a service:** an admin clicks **Update** and confirms the two versions. Runyard downloads
+  the release's binary for this host from GitHub and checks it against the release's
+  `SHA256SUMS`, as the installer does. The download must then run, and open a copy of the
+  database. Only then does Runyard replace its own binary and restart, through launchd, systemd
+  or its scheduled task. The card shows each step, and the dashboard reconnects on its own once
+  Runyard is back. If anything fails, the card says why and the version that was running stays.
+- **In Docker, from a checkout or started in a terminal:** the card gives the command to run on
+  the host.
+
+Updating from the dashboard never uses sudo. It refuses, and shows the command instead, when
+your user can't write where the binary is or the service manager wouldn't start Runyard again.
+It also refuses while a review's changes are running on a machine. Runners and their jobs aren't
+affected: they run on the machines. The Version card names who last updated Runyard, and from
+which version.
+
+By hand: run the installer again, then `runyard service install`, which restarts the service on
+the new version. The installer takes the latest release; set `RUNYARD_VERSION` to install a
+particular one. Open dashboard tabs say when the server is serving a newer dashboard than they
+loaded.
+
+### Going back
+
+An update from the dashboard keeps what it replaced: the previous binary as `runyard.previous`
+beside `runyard`, and the database as it was as `runyard.db.before-update` in the data directory
+(see [Configuration](reference.md#configuration)). Each update replaces the pair from the one
+before. Runyard doesn't go back on its own once the new version has started.
+
+To go back on macOS or Linux, in the folder that holds `runyard`:
+
+```sh
+./runyard service uninstall   # stops Runyard; its data stays
+mv runyard.previous runyard
+```
+
+An older Runyard refuses a database a newer one has changed, and says so in its log. If the
+update changed it, put the kept database back too, in the data directory. Anything recorded
+since the update is lost:
+
+```sh
+mkdir after-update && mv runyard.db runyard.db-wal runyard.db-shm after-update/
+cp runyard.db.before-update runyard.db
+```
+
+Then `./runyard service install` starts the previous version. On Windows the steps are the same
+with `runyard.exe` and `runyard.previous.exe`. An update done by hand keeps neither file: set
+`RUNYARD_VERSION` to the earlier release and run the installer.
 
 ## Docker
 
@@ -57,6 +100,8 @@ openssl rand -base64 32 > docker/runyard.key && chmod 600 docker/runyard.key
 docker compose -f docker/compose.yaml up -d
 docker compose -f docker/compose.yaml logs runyard # the setup code
 ```
+
+`docker compose -f docker/compose.yaml exec runyard runyard setup-code` shows the code again.
 
 The compose file pulls `ghcr.io/frankievalentine/runyard` (for amd64 and arm64): `latest`, or
 the version `RUNYARD_VERSION` names in `docker/.env`. To run a build of your own instead, such as

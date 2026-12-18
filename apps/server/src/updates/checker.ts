@@ -42,7 +42,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
  * Asks GitHub for Runyard's latest release once a day while admins leave it on, and works out how
- * this host updates. Only reads: updating is a command an admin runs on the host.
+ * this host updates. Only reads: installer.ts does the updating, when an admin asks.
  */
 export class UpdateChecker {
   private latest: Release | null = null;

@@ -35,6 +35,8 @@ export type ServiceContext = {
 export type ServicePlan = {
   kind: "systemd" | "launchagent" | "scheduled-task";
   summary: string;
+  /** Created first, for this user only, when the service manager would otherwise create it. */
+  privateDir?: string;
   files: { path: string; content: string; sudo: boolean; mode: number }[];
   commands: {
     argv: string[];
@@ -200,6 +202,8 @@ ${Object.entries(env)
   return {
     kind: "launchagent",
     summary: `Install ${path}, running ${ctx.binary} whenever ${ctx.user} is logged in.`,
+    // launchd creates the log's directory if it's missing, readable by other users.
+    privateDir: ctx.dataDir,
     files: [{ path, content: plist, sudo: false, mode: 0o644 }],
     commands: [
       // Replaces a loaded copy, so reinstalling picks up changes.

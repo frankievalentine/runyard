@@ -4,14 +4,17 @@ import { safeEqual } from "./tokens.ts";
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
 /**
- * The one-time code that claims a fresh install. It exists only in memory and
- * the server log, so creating the first admin needs access to the machine's
- * output, not just network access to the dashboard.
+ * The one-time code that claims a fresh install. It's only in memory, the server
+ * log and a private file beside the database (see setup-file.ts), so creating the
+ * first admin needs access to the machine, not just network access to the dashboard.
  */
 export class SetupCode {
   private code: string | undefined;
 
-  constructor(private readonly announce: (code: string) => void) {}
+  constructor(
+    private readonly announce: (code: string) => void,
+    private readonly onConsumed: () => void = () => {},
+  ) {}
 
   /** Generates and announces a new code: 12 symbols, 60 bits. */
   issue() {
@@ -33,6 +36,7 @@ export class SetupCode {
 
   consume() {
     this.code = undefined;
+    this.onConsumed();
   }
 }
 

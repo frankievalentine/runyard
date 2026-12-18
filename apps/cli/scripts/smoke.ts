@@ -3,7 +3,7 @@
  * checks that the API and the embedded dashboard answer. Stops only the
  * process it started.
  */
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -36,6 +36,23 @@ try {
   const page = await fetch(`${base}/machines/example`);
   if (!(await page.text()).includes('<div id="root">'))
     throw new Error("The dashboard was not served.");
+  // The command that shows a fresh install's setup code, once the server has issued it.
+  let code = "";
+  for (let attempt = 0; attempt < 40 && !code; attempt++) {
+    const shown = Bun.spawnSync([binary, "setup-code"], {
+      env: { ...process.env, RUNYARD_DATA_DIR: dataDir },
+    });
+    if (shown.exitCode === 0) code = shown.stdout.toString();
+    else await Bun.sleep(250);
+  }
+  if (!/[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}/.test(code) || !code.includes(base))
+    throw new Error(`runyard setup-code didn't show the code and address:\n${code}`);
+  if (process.platform !== "win32") {
+    for (const file of ["runyard.db", "runyard.db-wal", "runyard.db-shm", "setup-code.json"]) {
+      const mode = (await stat(join(dataDir, file))).mode & 0o777;
+      if (mode !== 0o600) throw new Error(`${file} has mode ${mode.toString(8)}, not 600.`);
+    }
+  }
   // Uninstalling, as a dry run: it plans every step and changes nothing.
   const dry = Bun.spawnSync([binary, "uninstall", "--dry-run", "--purge"], {
     env: { ...process.env, RUNYARD_DATA_DIR: dataDir },

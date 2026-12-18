@@ -91,7 +91,7 @@ export function machineSetupRoutes(deps: MachineSetupDeps) {
           );
         if (!(await runyardPublicKey(ssh)))
           return c.json(
-            { error: "Runyard has no SSH key of its own; see Settings ▸ Account." },
+            { error: "Runyard has no SSH key of its own; see Settings ▸ This host." },
             400,
           );
         return c.json(setupCommands(origin, machineSetup.issue(machine.id)));

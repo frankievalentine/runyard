@@ -48,10 +48,10 @@ Quick start in https://github.com/frankievalentine/runyard and docs/getting-star
    lets Runyard fetch its tailnet HTTPS certificate.
 5. Run `runyard service install` to keep it running. If it asks for my sudo password, let me
    type it myself. Then check `runyard service status` shows it running.
-6. Tell me the dashboard address and the one-time setup code from Runyard's log: on Linux
-   `journalctl -u runyard`, on macOS and Windows `runyard.log` in its data directory (see
-   docs/reference.md#configuration). Remind me to back up `secret.key` from the data directory
-   somewhere other than this machine: it decrypts the credentials Runyard stores.
+6. Tell me the dashboard address and the one-time setup code, which `runyard service install`
+   prints and `runyard setup-code` shows again. Remind me to back up `secret.key` from the data
+   directory (see docs/reference.md#configuration) somewhere other than this machine: it
+   decrypts the credentials Runyard stores.
 
 Don't change my Tailscale settings beyond step 4, open ports, or connect to any other machine.
 ```
@@ -75,10 +75,10 @@ runyard service install   # keep it running
 The installers download the latest [release](https://github.com/frankievalentine/runyard/releases)
 and check its checksum; `RUNYARD_VERSION=0.3.0` pins a version.
 
-Runyard prints its address (`https://<machine>.<tailnet>.ts.net:7443` with Tailscale, otherwise
-`http://127.0.0.1:7420`) and a one-time setup code. Open it, enter the code to create the first
-admin, and Runyard takes you through setup (or follow [Getting started](docs/getting-started.md)
-here):
+`runyard service install` prints Runyard's address (`https://<machine>.<tailnet>.ts.net:7443` with
+Tailscale, otherwise `http://127.0.0.1:7420`) and a one-time setup code; `runyard setup-code`
+shows them again. Open the address, enter the code to create the first admin, and Runyard takes
+you through setup (or follow [Getting started](docs/getting-started.md) here):
 
 1. **Connect GitHub or Forgejo:** Runyard creates its own GitHub App, or takes a Forgejo token.
 2. **Add a machine** and run the one-line setup command its page shows. On a fresh Linux LXC

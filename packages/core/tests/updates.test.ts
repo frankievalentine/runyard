@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { isNewerVersion, updateSteps } from "../src/index.ts";
+import { checksumFor, isNewerVersion, releaseAsset, updateSteps } from "../src/index.ts";
 
 describe("isNewerVersion", () => {
   test("compares each part as a number", () => {
@@ -61,5 +61,31 @@ describe("updateSteps", () => {
 
   test("a checkout has no command", () => {
     expect(updateSteps({ ...base, kind: "source", binary: "/usr/bin/bun" }).command).toBeNull();
+  });
+});
+
+describe("release files", () => {
+  test("are named as the installers name them", () => {
+    expect(releaseAsset("0.4.0", "darwin", "arm64")).toBe("runyard-0.4.0-darwin-arm64");
+    expect(releaseAsset("0.4.0", "linux", "x64")).toBe("runyard-0.4.0-linux-x64");
+    expect(releaseAsset("0.4.0", "linux", "arm64")).toBe("runyard-0.4.0-linux-arm64");
+    expect(releaseAsset("0.4.0", "win32", "x64")).toBe("runyard-0.4.0-windows-x64.exe");
+  });
+
+  test("don't exist for a platform without a build, or for anything but a plain version", () => {
+    expect(releaseAsset("0.4.0", "darwin", "x64")).toBeNull();
+    expect(releaseAsset("0.4.0", "freebsd", "x64")).toBeNull();
+    expect(releaseAsset("0.4.0/../../evil", "linux", "x64")).toBeNull();
+    expect(releaseAsset("0.4.0-rc.1", "linux", "x64")).toBeNull();
+  });
+
+  test("find their checksum in SHA256SUMS by exact name", () => {
+    const a = "a".repeat(64);
+    const b = "B".repeat(64);
+    const sums = `${a}  runyard-0.4.0-linux-x64\n${b}  runyard-0.4.0-linux-arm64\nshort  x\n`;
+    expect(checksumFor(sums, "runyard-0.4.0-linux-x64")).toBe(a);
+    expect(checksumFor(sums, "runyard-0.4.0-linux-arm64")).toBe(b.toLowerCase());
+    expect(checksumFor(sums, "runyard-0.4.0-linux")).toBeNull();
+    expect(checksumFor(sums, "x")).toBeNull();
   });
 });

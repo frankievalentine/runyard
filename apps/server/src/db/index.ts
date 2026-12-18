@@ -1,12 +1,14 @@
 import { Database } from "bun:sqlite";
 import { drizzle } from "drizzle-orm/bun-sqlite";
+import { restrictDatabase } from "../private-files.ts";
 import { migrations as allMigrations, type Migration } from "./migrations/index.ts";
 import * as schema from "./schema.ts";
 
 export type Db = ReturnType<typeof openDatabase>;
 
-/** Opens (creating if needed) and migrates the database. Use `:memory:` in tests. */
+/** Opens (creating if needed) and migrates the database, readable only by this user. Use `:memory:` in tests. */
 export function openDatabase(path: string, migrations: readonly Migration[] = allMigrations) {
+  if (path !== ":memory:") restrictDatabase(path);
   const sqlite = new Database(path, { create: true, strict: true });
   sqlite.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
   migrate(sqlite, migrations);
