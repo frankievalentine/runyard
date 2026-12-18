@@ -1,7 +1,8 @@
 import { deriveIssues, type YardView } from "@runyard/core";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, type ReactElement, type ReactNode } from "react";
 import { SECTIONS, type SectionKey } from "../lib/nav.ts";
+import { useSetupLeft } from "../lib/setup-progress.ts";
 import { useSidebar } from "../lib/sidebar.ts";
 import { Icon } from "./icons.tsx";
 import { RowTip, TipText } from "./InfoTip.tsx";
@@ -94,6 +95,8 @@ export function Sidebar({
   const status = sourceStatus(view, demo);
   const machines = view.machines.length;
   const runners = view.summary.runners;
+  const setup = useSetupLeft();
+  const onSetup = useRouterState({ select: (r) => r.location.pathname }) === "/start";
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -234,6 +237,28 @@ export function Sidebar({
           );
         })}
       </nav>
+
+      {setup &&
+        tipWhenCollapsed(
+          `Finish setup · ${setup.done} of ${setup.total} done`,
+          <Link
+            to="/start"
+            aria-current={onSetup ? "page" : undefined}
+            className={`mt-3 flex items-center rounded-[9px] border border-dashed text-[13.5px] ${
+              collapsed ? "h-[42px] justify-center" : "gap-3 px-3 py-2"
+            } ${onSetup ? "border-tt-ink bg-tt-paper text-tt-ink" : "border-tt-rule-2 text-tt-ink-2 hover:border-tt-ink-3 hover:text-tt-ink"}`}
+          >
+            <span aria-hidden className="flex shrink-0 text-tt-loco">
+              <Icon name="check" size={18} />
+            </span>
+            <span className={`${fold} min-w-0`}>
+              <b className="block font-bold text-tt-ink">Finish setup</b>
+              <small className="block truncate text-[12px] text-tt-ink-3">
+                {setup.done} of {setup.total} · next: {setup.next}
+              </small>
+            </span>
+          </Link>,
+        )}
 
       <div className="mt-auto flex flex-col items-stretch gap-2.5 border-t border-tt-rule pt-3.5">
         <div className="flex justify-center">

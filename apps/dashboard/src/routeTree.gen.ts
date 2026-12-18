@@ -32,6 +32,7 @@ import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings.a
 import { Route as AppSettingsConnectionsRouteImport } from './routes/_app/settings.connections'
 import { Route as AppSettingsForgejoRouteImport } from './routes/_app/settings.forgejo'
 import { Route as AppSettingsGithubRouteImport } from './routes/_app/settings.github'
+import { Route as AppSettingsHostRouteImport } from './routes/_app/settings.host'
 import { Route as AppSettingsUsersRouteImport } from './routes/_app/settings.users'
 
 const AppRoute = AppRouteImport.update({
@@ -148,6 +149,11 @@ const AppSettingsGithubRoute = AppSettingsGithubRouteImport.update({
   path: '/github',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsHostRoute = AppSettingsHostRouteImport.update({
+  id: '/host',
+  path: '/host',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsUsersRoute = AppSettingsUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -174,6 +180,7 @@ export interface FileRoutesByFullPath {
   '/settings/connections': typeof AppSettingsConnectionsRoute
   '/settings/forgejo': typeof AppSettingsForgejoRoute
   '/settings/github': typeof AppSettingsGithubRoute
+  '/settings/host': typeof AppSettingsHostRoute
   '/settings/users': typeof AppSettingsUsersRoute
   '/machines/': typeof AppMachinesIndexRoute
   '/pools/': typeof AppPoolsIndexRoute
@@ -198,6 +205,7 @@ export interface FileRoutesByTo {
   '/settings/connections': typeof AppSettingsConnectionsRoute
   '/settings/forgejo': typeof AppSettingsForgejoRoute
   '/settings/github': typeof AppSettingsGithubRoute
+  '/settings/host': typeof AppSettingsHostRoute
   '/settings/users': typeof AppSettingsUsersRoute
   '/machines': typeof AppMachinesIndexRoute
   '/pools': typeof AppPoolsIndexRoute
@@ -225,6 +233,7 @@ export interface FileRoutesById {
   '/_app/settings/connections': typeof AppSettingsConnectionsRoute
   '/_app/settings/forgejo': typeof AppSettingsForgejoRoute
   '/_app/settings/github': typeof AppSettingsGithubRoute
+  '/_app/settings/host': typeof AppSettingsHostRoute
   '/_app/settings/users': typeof AppSettingsUsersRoute
   '/_app/machines/': typeof AppMachinesIndexRoute
   '/_app/pools/': typeof AppPoolsIndexRoute
@@ -252,6 +261,7 @@ export interface FileRouteTypes {
     | '/settings/connections'
     | '/settings/forgejo'
     | '/settings/github'
+    | '/settings/host'
     | '/settings/users'
     | '/machines/'
     | '/pools/'
@@ -276,6 +286,7 @@ export interface FileRouteTypes {
     | '/settings/connections'
     | '/settings/forgejo'
     | '/settings/github'
+    | '/settings/host'
     | '/settings/users'
     | '/machines'
     | '/pools'
@@ -302,6 +313,7 @@ export interface FileRouteTypes {
     | '/_app/settings/connections'
     | '/_app/settings/forgejo'
     | '/_app/settings/github'
+    | '/_app/settings/host'
     | '/_app/settings/users'
     | '/_app/machines/'
     | '/_app/pools/'
@@ -477,6 +489,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsGithubRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/host': {
+      id: '/_app/settings/host'
+      path: '/host'
+      fullPath: '/settings/host'
+      preLoaderRoute: typeof AppSettingsHostRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/users': {
       id: '/_app/settings/users'
       path: '/users'
@@ -492,6 +511,7 @@ interface AppSettingsRouteChildren {
   AppSettingsConnectionsRoute: typeof AppSettingsConnectionsRoute
   AppSettingsForgejoRoute: typeof AppSettingsForgejoRoute
   AppSettingsGithubRoute: typeof AppSettingsGithubRoute
+  AppSettingsHostRoute: typeof AppSettingsHostRoute
   AppSettingsUsersRoute: typeof AppSettingsUsersRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
 }
@@ -501,6 +521,7 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsConnectionsRoute: AppSettingsConnectionsRoute,
   AppSettingsForgejoRoute: AppSettingsForgejoRoute,
   AppSettingsGithubRoute: AppSettingsGithubRoute,
+  AppSettingsHostRoute: AppSettingsHostRoute,
   AppSettingsUsersRoute: AppSettingsUsersRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
 }

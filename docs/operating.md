@@ -29,9 +29,9 @@ first admin is created.
 
 ## Upgrading
 
-**Settings ▸ Version** shows which Runyard runs and, once a day, asks GitHub for the latest
-release. Admins can turn the daily check off there, and **Check now** checks whenever they like.
-What it offers when there's a newer release depends on how Runyard runs:
+**Settings ▸ This host ▸ Version** shows which Runyard runs and, once a day, asks GitHub for the
+latest release. Admins can turn the daily check off there, and **Check now** checks whenever they
+like. What it offers when there's a newer release depends on how Runyard runs:
 
 - **As a service:** an admin clicks **Update** and confirms the two versions. Runyard downloads
   the release's binary for this host from GitHub and checks it against the release's

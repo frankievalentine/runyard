@@ -8,7 +8,7 @@ export type SetupStep = {
   detail: string;
 };
 
-/** The Getting started steps, read from what's already set up. Nothing is stored. */
+/** The setup steps, read from what's already set up. Nothing is stored. */
 export function setupSteps(view: YardView): SetupStep[] {
   const githubReady = view.github.apps.some((a) => a.installations.length > 0);
   const forgejoReady = view.forgejo.connections.some((c) => !c.error);
@@ -23,13 +23,16 @@ export function setupSteps(view: YardView): SetupStep[] {
       id: "forge",
       title: "Connect GitHub or Forgejo",
       done: githubReady || forgejoReady,
-      detail: githubReady
-        ? "GitHub is connected."
-        : forgejoReady
-          ? "Forgejo is connected."
-          : view.github.apps.length
-            ? "Install the GitHub App on the accounts whose repositories your runners serve."
-            : "Create Runyard's GitHub App, or connect a Forgejo account.",
+      detail:
+        githubReady && forgejoReady
+          ? "GitHub and Forgejo are both connected."
+          : githubReady
+            ? "GitHub is connected."
+            : forgejoReady
+              ? "Forgejo is connected."
+              : view.github.apps.length
+                ? "Install the GitHub App on the accounts whose repositories your runners serve."
+                : "Create Runyard's GitHub App, or connect a Forgejo account.",
     },
     {
       id: "machine",
@@ -64,6 +67,11 @@ export function setupSteps(view: YardView): SetupStep[] {
   ];
 }
 
+/** Whether the four setup steps are done; a first job isn't needed. */
+export function setupFinished(view: YardView): boolean {
+  return setupSteps(view).every((s) => s.done);
+}
+
 /** The first machine with runners still to install, for the last step's link. */
 export function machineToReview(view: YardView): string | null {
   return view.pools.desired.find((d) => !runnerFor(view, d))?.machineId ?? null;
@@ -78,7 +86,7 @@ export function machineToConnect(view: YardView) {
   return null;
 }
 
-/** The stops on Getting started's route line: the setup steps, then a first job. */
+/** The setup flow's stops: the setup steps, then a first job. */
 export type StartStop = {
   id: SetupStep["id"] | "job";
   label: string;
@@ -95,7 +103,7 @@ const STOP_LABELS: Record<StartStop["id"], string> = {
 };
 
 /**
- * Getting started's stops, from what exists and whether any job has finished on a runner yet
+ * The setup flow's stops, from what exists and whether any job has finished on a runner yet
  * (`jobsSeen`). `current` is the first stop not done, or the last stop once all are.
  */
 export function startStops(
@@ -117,4 +125,15 @@ export function startStops(
     current: next === -1 ? steps.length - 1 : next,
     finished: next === -1,
   };
+}
+
+/**
+ * Where Continue goes from stop `from`: the next stop not done after it, else the first one not
+ * done before it, else null when every stop is done.
+ */
+export function nextStop(stops: StartStop[], from: number): number | null {
+  const after = stops.findIndex((s, i) => i > from && !s.done);
+  if (after !== -1) return after;
+  const before = stops.findIndex((s) => !s.done);
+  return before === -1 || before === from ? null : before;
 }

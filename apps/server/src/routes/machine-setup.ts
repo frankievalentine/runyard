@@ -90,7 +90,10 @@ export function machineSetupRoutes(deps: MachineSetupDeps) {
             400,
           );
         if (!(await runyardPublicKey(ssh)))
-          return c.json({ error: "Runyard has no SSH key of its own; see Getting started." }, 400);
+          return c.json(
+            { error: "Runyard has no SSH key of its own; see Settings ▸ This host." },
+            400,
+          );
         return c.json(setupCommands(origin, machineSetup.issue(machine.id)));
       })
       .get("/machine-setup/script.sh", (c) => script(c, posixScript, "sh"))

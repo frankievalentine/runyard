@@ -3,7 +3,8 @@ import { HOUR_MS, JOB_RETENTION_MS, type HourCount, type JobObservation } from "
 import { openDatabase } from "../db/index.ts";
 import { jobHours } from "../db/schema.ts";
 import { setup } from "../pools/test-helpers.ts";
-import { jobHoursSince, pruneJobs, recordJob } from "./store.ts";
+import { hostSettings } from "../db/schema.ts";
+import { firstJobAt, jobHoursSince, pruneJobs, recordJob } from "./store.ts";
 
 const DAY = 24 * HOUR_MS;
 const hour = (ms: number) => Math.floor(ms / HOUR_MS) * HOUR_MS;
@@ -92,5 +93,29 @@ describe("traffic calendar", () => {
     expect(res.weeks).toBe(53);
     expect(total(res.hours)).toEqual({ jobs: 8, failed: 2, cancelled: 1 });
     expect(res.earliest).toBe(hour(now - 40 * DAY));
+  });
+});
+
+describe("the first job", () => {
+  test("is kept when a job finishes, and outlasts the history being pruned", () => {
+    const db = openDatabase(":memory:");
+    const now = Date.UTC(2026, 10, 16, 12);
+    expect(firstJobAt(db)).toBeNull();
+    finished(db, now, "success", 1);
+    finished(db, now + DAY, "success", 2);
+    expect(firstJobAt(db)).toBe(now);
+    pruneJobs(db, now + 2 * 365 * DAY);
+    expect(firstJobAt(db)).toBe(now);
+  });
+
+  test("is read from the history on a host from before it was kept", () => {
+    const db = openDatabase(":memory:");
+    const now = Date.UTC(2026, 10, 16, 12);
+    finished(db, now, "failure", 1);
+    db.delete(hostSettings).run();
+    expect(firstJobAt(db)).toBe(now);
+    expect(db.select().from(hostSettings).all()).toEqual([
+      { key: "first_job_at", value: String(now) },
+    ]);
   });
 });

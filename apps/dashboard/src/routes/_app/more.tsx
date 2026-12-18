@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { api, call } from "../../api.ts";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "../../components/icons.tsx";
@@ -10,6 +10,8 @@ import { ErrorText, TimeAgo } from "../../components/ui.tsx";
 import { useCheckNow } from "../../lib/check.ts";
 import { formatDollars } from "../../lib/format.ts";
 import { unassignedGroups } from "../../lib/nav.ts";
+import { NARROW, useMediaQuery } from "../../lib/media.ts";
+import { useSetupLeft } from "../../lib/setup-progress.ts";
 import { sessionQuery } from "../../lib/queries.ts";
 import { useYard } from "../../lib/yard.ts";
 
@@ -47,6 +49,7 @@ function More() {
   const { data: session } = useSuspenseQuery(sessionQuery);
   const admin = session.user?.role === "admin";
   const check = useCheckNow();
+  const setup = useSetupLeft();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const signOut = useMutation({
@@ -56,6 +59,9 @@ function More() {
       void navigate({ to: "/login" });
     },
   });
+  // More is the phone's tab; from 1024px the sidebar has all of it, so its address goes home.
+  const narrow = useMediaQuery(NARROW);
+  if (!narrow) return <Navigate to="/" replace />;
   const user = session.user;
   const name = user?.username ?? user?.tailscaleLogin ?? "";
   const pools = view.pools.pools.length;
@@ -67,6 +73,17 @@ function More() {
     <div className="flex flex-col gap-3">
       <PageHead title="More" />
       <InstallPanel />
+      {setup && (
+        <nav aria-label="Setup" className={menu}>
+          <Link to="/start" className={row}>
+            <Item
+              icon={icon("check")}
+              title="Finish setup"
+              detail={`${setup.done} of ${setup.total} done · next: ${setup.next}`}
+            />
+          </Link>
+        </nav>
+      )}
       <nav aria-label="More" className={menu}>
         <Link to="/pools" state={{ from: "more" }} className={row}>
           <Item
@@ -90,11 +107,15 @@ function More() {
             />
           </Link>
         )}
-        <Link to="/settings/account" state={{ from: "more" }} className={row}>
+        <Link to="/settings" state={{ from: "more" }} className={row}>
           <Item
             icon={icon("settings")}
             title="Settings"
-            detail="Connections, boat.dev, people, access tokens"
+            detail={
+              admin
+                ? "Account, connections, this host and users"
+                : "Sign-in, theme and access tokens"
+            }
           />
         </Link>
       </nav>

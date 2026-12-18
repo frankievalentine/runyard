@@ -93,14 +93,14 @@ const chipTone: Record<Tone, ChipTone> = {
 };
 
 /** The machine's runners: the ones the forge lists for it, and the ones its pools still call for. Ported from aarondfrancis/fleet's RunnerTable. */
-export function MachineRunners({ m }: { m: MachineView }) {
+export function MachineRunners({ m, title = "Runners" }: { m: MachineView; title?: string }) {
   const view = useYard();
   const linked = view.runners.filter((r) => r.machineId === m.id);
   const missing = view.pools.desired.filter((d) => d.machineId === m.id && !runnerFor(view, d));
   const busy = linked.filter((r) => r.activity === "busy").length;
   return (
     <Panel
-      title="Runners"
+      title={title}
       meta={linked.length + missing.length > 0 && `${busy} of ${linked.length} busy`}
     >
       {linked.length === 0 && missing.length === 0 && (

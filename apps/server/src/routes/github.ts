@@ -50,14 +50,16 @@ export function githubRoutes(deps: GithubDeps) {
             .trim()
             .regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/, "That isn't a GitHub organization name.")
             .nullable(),
+          /** The page that started it, for GitHub's redirect back: Settings, or the setup flow. */
+          from: z.enum(["settings", "start"]).optional(),
         }),
       ),
       (c) => {
         if (deps.demo)
           return c.json({ error: "Creating a GitHub App isn't available with demo data." }, 409);
-        const { org } = c.req.valid("json");
+        const { org, from } = c.req.valid("json");
         const { origin } = requestOrigin(c, deps.listener);
-        const state = deps.states.issue();
+        const state = deps.states.issue(from);
         // App names are unique across GitHub; GitHub's page lets the admin change it.
         const name = `Runyard ${randomSuffix()}`;
         return c.json({
@@ -68,17 +70,17 @@ export function githubRoutes(deps: GithubDeps) {
     )
     .get("/manifest/callback", async (c) => {
       const { code, state } = c.req.query();
-      if (!code || !state || !deps.states.consume(state)) {
-        return c.redirect("/settings/github?error=expired", 302);
-      }
+      const back = state ? deps.states.consume(state) : null;
+      if (!code || !back) return c.redirect("/settings/github?error=expired", 302);
+      const page = back === "start" ? "/start" : "/settings/github";
       try {
         const conversion = await convertManifest(deps.fetch, apiBase, code);
         const app = await saveGithubApp(deps.db, deps.secrets, conversion, apiBase);
         void deps.github.refreshAll();
-        return c.redirect(`/settings/github?created=${encodeURIComponent(app.id)}`, 302);
+        return c.redirect(`${page}?created=${encodeURIComponent(app.id)}`, 302);
       } catch (error) {
         console.error(error);
-        return c.redirect("/settings/github?error=conversion", 302);
+        return c.redirect(`${page}?error=conversion`, 302);
       }
     })
     .post("/refresh", requireUser(), async (c) => {

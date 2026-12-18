@@ -121,3 +121,12 @@ describe("a pool's starting workflow", () => {
     expect(yaml).toContain("    branches: [main]\n  pull_request:\n");
   });
 });
+
+test("the Vite+ file leaves installing to setup-vp, which does it by default", () => {
+  const { yaml } = poolWorkflow({ name: "p", labels: [] }, "github", ["linux"], {
+    kind: "frontend",
+    tool: "vite-plus",
+  });
+  expect(yaml).toContain("voidzero-dev/setup-vp@");
+  expect(yaml).not.toContain("run: vp install");
+});

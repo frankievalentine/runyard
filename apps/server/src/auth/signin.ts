@@ -1,4 +1,5 @@
 import type { Context } from "hono";
+import { firstJobAt } from "../history/store.ts";
 import type { Db } from "../db/index.ts";
 import { clearSignedOutCookie, setSessionCookie, type AppEnv, type Listener } from "./identity.ts";
 import { createSession, revokeSession } from "./sessions.ts";
@@ -30,8 +31,10 @@ export function sessionView(db: Db, c: Context<AppEnv>, user: User | undefined, 
     tailscaleLogin: c.get("identity").tailscaleLogin,
     /** Whether that login is a Runyard user, so the sign-in screen can offer it. */
     tailscaleUser: Boolean(c.get("identity").tailscaleUser),
-    /** Whether this user dismissed Getting started from the overview. */
+    /** Whether this user hid the sidebar's Finish setup link. */
     setupDismissed: Boolean(user?.setupDismissedAt),
+    /** Whether a job has run here: setup is over, for everyone, and its flow is put away. */
+    setupOver: firstJobAt(db) !== null,
     setupRequired: adminCount(db) === 0,
   };
 }

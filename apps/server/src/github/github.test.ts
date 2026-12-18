@@ -17,9 +17,13 @@ async function admin() {
 }
 
 /** Runs the manifest flow end to end against the fake GitHub. */
-async function createApp(t: Awaited<ReturnType<typeof admin>>, org: string | null = null) {
+async function createApp(
+  t: Awaited<ReturnType<typeof admin>>,
+  org: string | null = null,
+  from?: "settings" | "start",
+) {
   const { action, manifest } = await body<{ action: string; manifest: string }>(
-    send(t.app, "POST", "/api/github/manifest", { org }, { Cookie: t.cookie }),
+    send(t.app, "POST", "/api/github/manifest", { org, from }, { Cookie: t.cookie }),
   );
   const state = new URL(action).searchParams.get("state")!;
   const callback = await t.app.request(
@@ -70,6 +74,17 @@ describe("GitHub App setup", () => {
       true,
     );
 
+    const replay = await t.app.request(
+      `/api/github/manifest/callback?code=good-code&state=${state}`,
+    );
+    expect(replay.headers.get("location")).toBe("/settings/github?error=expired");
+  });
+
+  test("the callback returns to the setup flow when the flow started it", async () => {
+    const t = await admin();
+    const { callback, state } = await createApp(t, null, "start");
+    expect(callback.headers.get("location")).toStartWith("/start?created=gh_");
+    // A used state can't say where it came from, so it falls back to Settings.
     const replay = await t.app.request(
       `/api/github/manifest/callback?code=good-code&state=${state}`,
     );

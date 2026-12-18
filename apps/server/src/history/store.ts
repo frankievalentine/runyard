@@ -11,7 +11,7 @@ import {
 } from "@runyard/core";
 import { and, desc, eq, gte, isNull, lt, or, sql } from "drizzle-orm";
 import type { Db } from "../db/index.ts";
-import { jobHours, jobs } from "../db/schema.ts";
+import { hostSettings, jobHours, jobs } from "../db/schema.ts";
 
 type Row = typeof jobs.$inferSelect;
 
@@ -111,7 +111,45 @@ export function recordJob(
     .values({ id: merged.id, ...row })
     .onConflictDoUpdate({ target: jobs.id, set: row })
     .run();
+  if (merged.finishedAt !== null) markFirstJob(db, merged.finishedAt);
   return { ...merged, changed: true };
+}
+
+/** The host setting that holds when a job first finished here. Setup is over from then on. */
+const FIRST_JOB = "first_job_at";
+
+/** Keeps the first finished job's time, once: a later one leaves it as it is. */
+function markFirstJob(db: Db, at: number) {
+  db.insert(hostSettings)
+    .values({ key: FIRST_JOB, value: String(at) })
+    .onConflictDoNothing()
+    .run();
+}
+
+/**
+ * When a job first finished on a runner Runyard sees, or null before any has. It outlasts the
+ * job history, which is pruned. On a host from before it was kept, it's read from that history.
+ */
+export function firstJobAt(db: Db): number | null {
+  const kept = db
+    .select({ value: hostSettings.value })
+    .from(hostSettings)
+    .where(eq(hostSettings.key, FIRST_JOB))
+    .get();
+  if (kept) return Number(kept.value);
+  const firstStored = db
+    .select({ hour: sql<number | null>`min(${jobHours.hour})` })
+    .from(jobHours)
+    .get()?.hour;
+  const firstJob = db
+    .select({ at: sql<number | null>`min(${jobs.finishedAt})` })
+    .from(jobs)
+    .get()?.at;
+  const firsts = [firstStored, firstJob].filter((t): t is number => typeof t === "number");
+  if (firsts.length === 0) return null;
+  const at = Math.min(...firsts);
+  markFirstJob(db, at);
+  return at;
 }
 
 export type JobFilter = {

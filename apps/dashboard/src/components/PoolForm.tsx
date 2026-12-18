@@ -31,7 +31,7 @@ import {
   type PoolDraft,
   type PoolSuggestion,
 } from "../lib/pool-suggestions.ts";
-import { availableScopes, isForgejo, sameScope, type ScopeOption } from "../lib/pools.ts";
+import { availableScopes, isForgejo, listOf, sameScope, type ScopeOption } from "../lib/pools.ts";
 import { osLine } from "../lib/status.ts";
 import { MachineChanges } from "./changes.tsx";
 import { Icon } from "./icons.tsx";
@@ -83,10 +83,6 @@ function defaultTools(labels: string[]): ToolProfile[] {
 const reachable = (m: MachineView) =>
   m.connection.state === "connected" || m.connection.state === "stale";
 
-/** "a, b and c". */
-const listOf = (xs: string[]) =>
-  xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
-
 /** A machine's platform sign: its place in the yard, dimmed offline, red when SSH fails. */
 export function machineSign(view: YardView, m: MachineView, large = false) {
   return (
@@ -116,6 +112,7 @@ export function PoolForm({
   onSaved,
   onCancel,
   onFinish,
+  finishLabel = "Open the pool",
 }: {
   pool?: Pool;
   /** Prefilled settings for a new pool, such as a suggestion. */
@@ -126,6 +123,8 @@ export function PoolForm({
   onCancel?: () => void;
   /** Leaving after the reviews ("Open the pool", "Review later"); without it, opens the pool. */
   onFinish?: (poolId: string) => void;
+  /** The finishing button's label, such as Continue in the setup flow. */
+  finishLabel?: string;
 }) {
   const view = useYard();
   const queryClient = useQueryClient();
@@ -825,9 +824,12 @@ export function PoolForm({
           </Panel>
         )}
         {foot(
-          allDone ? null : <TtButton onClick={() => finish(saved.id)}>Review later</TtButton>,
+          // A custom label already says it moves on, with or without the reviews.
+          allDone || finishLabel !== "Open the pool" ? null : (
+            <TtButton onClick={() => finish(saved.id)}>Review later</TtButton>
+          ),
           <TtButton variant={allDone ? "primary" : "secondary"} onClick={() => finish(saved.id)}>
-            Open the pool
+            {finishLabel}
           </TtButton>,
         )}
       </>

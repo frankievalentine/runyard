@@ -1,6 +1,13 @@
 import type { YardView } from "@runyard/core";
 import { expect, test } from "vite-plus/test";
-import { machineToConnect, machineToReview, setupSteps, startStops } from "./setup.ts";
+import {
+  machineToConnect,
+  machineToReview,
+  nextStop,
+  setupFinished,
+  setupSteps,
+  startStops,
+} from "./setup.ts";
 
 const empty = {
   machines: [],
@@ -86,7 +93,7 @@ test("the machine step names the first machine Runyard can't get into, and why",
   expect(machineToConnect(view)?.machine.id).toBe("m1");
 });
 
-test("Getting started adds a first job, and starts at the first stop not done", () => {
+test("the setup flow adds a first job, and starts at the first stop not done", () => {
   const fresh = startStops(empty, false);
   expect(fresh.stops.map((s) => s.label)).toEqual([
     "Connect a forge",
@@ -104,4 +111,32 @@ test("Getting started adds a first job, and starts at the first stop not done", 
   expect(startStops(ready, false).current).toBe(1);
   // A job counts even before the other steps read as done (runners Runyard didn't install).
   expect(startStops(empty, true).stops.at(-1)?.done).toBe(true);
+});
+
+test("setup is finished once the four steps are done, without a job", () => {
+  expect(setupFinished(empty)).toBe(false);
+});
+
+test("Continue goes to the next stop not done, then back to any skipped", () => {
+  const stop = (done: boolean) => ({ id: "forge", label: "", done, detail: "" }) as const;
+  const stops = [stop(true), stop(false), stop(false), stop(true), stop(false)];
+  expect(nextStop(stops, 0)).toBe(1);
+  expect(nextStop(stops, 1)).toBe(2);
+  expect(nextStop(stops, 2)).toBe(4);
+  // Past the last open stop, back to the first one skipped.
+  expect(nextStop(stops, 4)).toBe(1);
+  expect(nextStop([stop(true), stop(false)], 1)).toBe(null);
+  expect(nextStop([stop(true), stop(true)], 0)).toBe(null);
+});
+
+test("the forge step names both forges once both are connected", () => {
+  const view = {
+    ...empty,
+    github: { apps: [{ installations: [{ id: 1 }] }] },
+    forgejo: { connections: [{ forgeId: "fj_1", error: null }] },
+  } as unknown as YardView;
+  expect(setupSteps(view)[0]).toMatchObject({
+    done: true,
+    detail: "GitHub and Forgejo are both connected.",
+  });
 });
