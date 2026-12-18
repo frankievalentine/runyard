@@ -93,7 +93,7 @@ function Claim({ onClaimed }: { onClaimed: (claimed: boolean) => void }) {
       <p className={authEyebrow}>New install</p>
       <h1 className={authTitle}>Claim your Runyard</h1>
       <p className={authLede}>
-        Runyard printed a one-time setup code in its terminal when it started. Enter it to create
+        Runyard printed a one-time setup code when you installed or started it. Enter it to create
         the first admin.
       </p>
       <form onSubmit={submit} className={`mt-6 ${authForm}`}>
@@ -105,7 +105,12 @@ function Claim({ onClaimed }: { onClaimed: (claimed: boolean) => void }) {
           autoComplete="one-time-code"
           spellCheck={false}
           className="h-11 w-full rounded-lg border border-tt-rule-2 bg-tt-card px-3 font-board text-[16px] tracking-[.12em] text-tt-ink outline-none focus:border-tt-ink"
-          hint="It's in Runyard's log, or the terminal where you started it."
+          hint={
+            <>
+              To see it again, run <code className="text-tt-ink">runyard setup-code</code> on the
+              Runyard host, or look in its log.
+            </>
+          }
           required
           autoFocus
         />

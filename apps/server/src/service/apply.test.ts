@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { mkdtemp } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdtemp, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { applyPlan } from "./apply.ts";
@@ -20,4 +21,22 @@ test("a step with retries is tried again until it works, as launchd needs after 
     { dryRun: false, log: () => {} },
   );
   expect((await Bun.file(counter).text()).trim()).toBe("3");
+});
+
+test("the data directory is created for this user only before the service starts; a dry run doesn't", async () => {
+  const dir = join(await mkdtemp(join(tmpdir(), "runyard-apply-")), "Runyard");
+  const lines: string[] = [];
+  const plan = {
+    kind: "launchagent" as const,
+    summary: "test",
+    privateDir: dir,
+    files: [],
+    commands: [{ argv: ["test", "-d", dir], sudo: false }],
+    logs: "",
+  };
+  await applyPlan(plan, { dryRun: true, log: (line) => lines.push(line) });
+  expect(lines).toContain(`  create ${dir}`);
+  expect(existsSync(dir)).toBe(false);
+  await applyPlan(plan, { dryRun: false, log: () => {} });
+  if (process.platform !== "win32") expect((await stat(dir)).mode & 0o777).toBe(0o700);
 });

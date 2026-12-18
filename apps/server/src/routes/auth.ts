@@ -51,7 +51,13 @@ export function authRoutes({ db, listener, setup, limiter }: AuthDeps) {
         if (body.username && !body.password) return c.json({ error: "Choose a password." }, 400);
         if (!setup.matches(body.code)) {
           limiter.fail("setup");
-          return c.json({ error: "That setup code is wrong. It's printed in Runyard's log." }, 403);
+          return c.json(
+            {
+              error:
+                "That setup code is wrong. Run `runyard setup-code` on the Runyard host to see the current one.",
+            },
+            403,
+          );
         }
         // Consumed before any await, so concurrent requests can't both create an admin.
         setup.consume();

@@ -1,5 +1,9 @@
 import pkg from "../package.json" with { type: "json" };
 import type { DashboardAssets } from "./dashboard.ts";
+import { readSetupState, setupCodeMessage, waitForSetupState } from "./auth/setup-file.ts";
+import { join } from "node:path";
+import { dataDir } from "./config.ts";
+import { openDatabase } from "./db/index.ts";
 import { start } from "./server.ts";
 import { applyPlan, currentContext } from "./service/apply.ts";
 import { installPlan, ServiceError, statusCommand, uninstallPlan } from "./service/plan.ts";
@@ -12,6 +16,7 @@ Usage:
   runyard service install      Run Runyard as a background service for this user
   runyard service uninstall    Stop and remove the service
   runyard service status       Show the service's state
+  runyard setup-code           Show the code that creates the first admin
   runyard uninstall            Remove the service and this binary; --purge also deletes Runyard's data
   runyard version
 
@@ -28,6 +33,14 @@ export async function main(argv: string[], dashboard?: DashboardAssets): Promise
   }
   if (command === "version" || command === "--version") return console.log(pkg.version);
   if (command === "help" || command === "--help" || command === "-h") return console.log(HELP);
+  if (command === "setup-code") return showSetupCode();
+  // Run by an older Runyard on the one it downloaded, with RUNYARD_DATA_DIR naming a folder that
+  // holds a copy of its database: proves this one runs here and can migrate it. Later versions
+  // must keep the command, its exit code and its output, or updates to them are refused.
+  if (command === "preflight") {
+    openDatabase(join(dataDir(), "runyard.db")).$client.close();
+    return console.log(pkg.version);
+  }
   if (command === "uninstall") {
     const flags = [sub, ...rest].filter(Boolean) as string[];
     try {
@@ -57,6 +70,31 @@ export async function main(argv: string[], dashboard?: DashboardAssets): Promise
   process.exit(2);
 }
 
+/** `runyard setup-code`: the running server's current code, or why there isn't one. */
+function showSetupCode() {
+  const dir = dataDir();
+  const state = readSetupState(dir);
+  if (state.kind === "code") return console.log(setupCodeMessage(state));
+  console.error(
+    state.kind === "claimed"
+      ? "Runyard already has an admin, so there's no setup code. Sign in to the dashboard instead."
+      : `No setup code in ${dir}. Start Runyard, or wait a moment if it's still starting. If it keeps its data elsewhere, set RUNYARD_DATA_DIR to that directory.`,
+  );
+  process.exitCode = 1;
+}
+
+/** After installing the service: a fresh install's code, so nobody has to look in the log for it. */
+async function announceSetupCode(dir: string) {
+  const state = await waitForSetupState(dir, {
+    onWait: () => console.log("\nWaiting for Runyard to start..."),
+  });
+  if (state.kind === "code") console.log(`\n${setupCodeMessage(state)}`);
+  if (state.kind === "none")
+    console.log(
+      "It hasn't finished starting. Run `runyard setup-code` in a moment for the code that creates the first admin, and check the log if there still isn't one.",
+    );
+}
+
 async function service(sub: string | undefined, flags: string[]) {
   const dryRun = flags.includes("--dry-run");
   const ctx = currentContext();
@@ -65,12 +103,12 @@ async function service(sub: string | undefined, flags: string[]) {
     await applyPlan(plan, { dryRun });
     if (dryRun) return;
     console.log(`\nRunyard is running as a service. Its log: ${plan.logs}`);
-    console.log("A fresh install prints its setup code there.");
     if (ctx.platform === "linux") {
       console.log(
         "For the tailnet HTTPS listener, let this user fetch certificates: `sudo tailscale set --operator=$USER`.",
       );
     }
+    await announceSetupCode(ctx.dataDir);
     return;
   }
   if (sub === "uninstall") {

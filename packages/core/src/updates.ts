@@ -101,3 +101,55 @@ export function updateSteps(options: {
         note: "Run it in a terminal on this host, then restart runyard in the terminal it runs in.",
       };
 }
+
+/** The file a release holds for a platform, as the installers name it, or null when there's no build. */
+export function releaseAsset(version: string, platform: string, arch: string): string | null {
+  // The name goes into a URL and a path: only a plain version makes one.
+  if (!/^\d+\.\d+\.\d+$/.test(version)) return null;
+  const target =
+    platform === "darwin" && arch === "arm64"
+      ? "darwin-arm64"
+      : platform === "linux" && (arch === "x64" || arch === "arm64")
+        ? `linux-${arch}`
+        : platform === "win32" && arch === "x64"
+          ? "windows-x64"
+          : null;
+  if (!target) return null;
+  return `runyard-${version}-${target}${platform === "win32" ? ".exe" : ""}`;
+}
+
+/** A file's SHA-256 from a release's SHA256SUMS (`<hash>  <file>` lines), or null if it isn't listed. */
+export function checksumFor(sums: string, file: string): string | null {
+  for (const line of sums.split("\n")) {
+    const [hash, name] = line.trim().split(/\s+/);
+    if (name === file && hash && /^[0-9a-f]{64}$/i.test(hash)) return hash.toLowerCase();
+  }
+  return null;
+}
+
+/** What a one-click update is doing, in order. */
+export const UPDATE_STAGES = [
+  "checking",
+  "downloading",
+  "verifying",
+  "backing-up",
+  "installing",
+  "restarting",
+] as const;
+export type UpdateStage = (typeof UPDATE_STAGES)[number];
+
+/** One update an admin started from the dashboard, as recorded. */
+export type UpdateRun = {
+  id: number;
+  /** Who asked, as they were named then. */
+  by: string;
+  from: string;
+  to: string;
+  startedAt: number;
+  finishedAt: number | null;
+  /** Null while it runs. */
+  result: "succeeded" | "failed" | null;
+  error: string | null;
+  /** Where a running update is; null once it has ended, or after a restart. */
+  stage: UpdateStage | null;
+};

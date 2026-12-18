@@ -52,6 +52,10 @@ export async function applyPlan(
   log(plan.summary);
   const staging = options.dryRun ? null : await mkdtemp(join(tmpdir(), "runyard-service-"));
   try {
+    if (plan.privateDir && !existsSync(plan.privateDir)) {
+      log(`  create ${plan.privateDir}`);
+      if (staging) await mkdir(plan.privateDir, { recursive: true, mode: 0o700 });
+    }
     for (const file of plan.files) {
       log(`  write ${file.path}`);
       if (!staging) continue;

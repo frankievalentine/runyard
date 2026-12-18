@@ -4,6 +4,8 @@ export type CommandResult = { code: number; stdout: string; stderr: string };
 export type CommandOptions = {
   stdin?: string;
   timeoutMs?: number;
+  /** Variables set for this command, over the process's own. */
+  env?: Record<string, string>;
   /** Receives stdout and stderr as they arrive, in arrival order, like a terminal. */
   onOutput?: (chunk: string) => void;
 };
@@ -34,7 +36,7 @@ async function drain(stream: ReadableStream<Uint8Array>, each?: (chunk: string) 
 
 export const runCommand: CommandRunner = async (
   argv,
-  { stdin, timeoutMs = 30_000, onOutput } = {},
+  { stdin, timeoutMs = 30_000, onOutput, env } = {},
 ) => {
   let proc: Bun.Subprocess<"pipe", "pipe", "pipe">;
   try {
@@ -44,7 +46,7 @@ export const runCommand: CommandRunner = async (
       stdin: "pipe",
       stdout: "pipe",
       stderr: "pipe",
-      env: { ...process.env },
+      env: { ...process.env, ...env },
     });
   } catch (error) {
     return {

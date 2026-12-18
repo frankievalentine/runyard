@@ -429,3 +429,17 @@ export const hostSettings = sqliteTable("host_settings", {
   key: text().primaryKey(),
   value: text().notNull(),
 });
+
+/** Each update of Runyard itself that an admin started from the dashboard. */
+export const hostUpdates = sqliteTable("host_updates", {
+  id: integer().primaryKey({ autoIncrement: true }),
+  /** Who asked, as they were named then: the record outlives the user. */
+  by: text().notNull(),
+  fromVersion: text().notNull(),
+  toVersion: text().notNull(),
+  startedAt: integer({ mode: "timestamp_ms" }).notNull(),
+  finishedAt: integer({ mode: "timestamp_ms" }),
+  /** Null while it runs, or while Runyard restarts into the new version. */
+  result: text({ enum: ["succeeded", "failed"] }),
+  error: text(),
+});
