@@ -86,3 +86,43 @@ export function scopeLabel(scope: Scope): string {
   if (scope.kind === "user") return `${scope.target} (account)`;
   return scope.target;
 }
+
+/** "a, b and c". */
+export const listOf = (xs: string[]) =>
+  xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+
+/** A connected account or organization, with the forge it's on as a person would name it. */
+export type ForgeAccount = { forgeId: string; account: string; where: string };
+
+/** Every account Runyard can read runners for: GitHub installations, then Forgejo accounts. */
+export function connectedAccounts(view: YardView): ForgeAccount[] {
+  return [
+    ...view.github.apps.flatMap((app) =>
+      app.installations.map((i) => ({ forgeId: app.forgeId, account: i.account, where: "GitHub" })),
+    ),
+    ...view.forgejo.connections.flatMap((c) =>
+      c.scopes
+        .filter((s) => s.kind !== "repo")
+        .map((s) => ({ forgeId: c.forgeId, account: s.target, where: new URL(c.baseUrl).host })),
+    ),
+  ];
+}
+
+/** Whether a scope is the account or one of its repositories. */
+const covers = (scope: Scope, a: ForgeAccount) =>
+  scope.forgeId === a.forgeId &&
+  (scope.target.toLowerCase() === a.account.toLowerCase() ||
+    scope.target.toLowerCase().startsWith(`${a.account.toLowerCase()}/`));
+
+/** Where a scope lives, as a person would name it: the GitHub, or the Forgejo host. */
+export function scopeWhere(view: YardView, scope: Scope): string {
+  const c = view.forgejo.connections.find((c) => c.forgeId === scope.forgeId);
+  return c ? new URL(c.baseUrl).host : "GitHub";
+}
+
+/** Connected accounts no pool takes jobs from: their workflows have no runners here yet. */
+export function unpooledAccounts(view: YardView): ForgeAccount[] {
+  return connectedAccounts(view).filter(
+    (a) => !view.pools.pools.some((p) => p.scopes.some((s) => covers(s, a))),
+  );
+}

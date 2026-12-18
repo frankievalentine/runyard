@@ -8,7 +8,7 @@ import {
   type WorkflowKind,
 } from "@runyard/core";
 import { useState } from "react";
-import { isForgejo } from "../lib/pools.ts";
+import { isForgejo, listOf, scopeWhere } from "../lib/pools.ts";
 import { useYard } from "../lib/yard.ts";
 import { InfoTip, TipText } from "./InfoTip.tsx";
 import { CodeBox } from "./pool/bits.tsx";
@@ -23,6 +23,11 @@ export function UseInWorkflow({ pool }: { pool: Pool }) {
   ];
   return (
     <Panel title="Use it in a workflow" meta={forges.join(" and ")}>
+      {/* Which accounts' jobs it takes, so a connected forge without a file below has a reason. */}
+      <p className="max-w-[70ch] px-4 pb-3 text-[13.5px] text-tt-ink-2">
+        <b className="font-semibold text-tt-ink">{pool.name}</b> takes jobs from{" "}
+        {listOf(pool.scopes.map((s) => `${s.target} on ${scopeWhere(view, s)}`))}.
+      </p>
       <WorkflowSnippet pool={pool} />
     </Panel>
   );

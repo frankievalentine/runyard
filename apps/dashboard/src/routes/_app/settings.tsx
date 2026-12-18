@@ -1,8 +1,9 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 /**
- * Settings: one page (components/settings/SettingsPage.tsx) at /settings/account, and at
- * /settings/connections and /settings/users for older links; GitHub and Forgejo have their own.
+ * Settings, in sections (components/settings/SettingsPage.tsx): /settings/account,
+ * /settings/connections, /settings/host and /settings/users, and on phones /settings lists them.
+ * GitHub and Forgejo have their own pages under Connections.
  */
 export const Route = createFileRoute("/_app/settings")({
   component: Outlet,

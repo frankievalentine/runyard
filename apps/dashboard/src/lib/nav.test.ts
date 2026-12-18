@@ -109,3 +109,9 @@ test("phone back links lead to More from what More opens", () => {
   const pools = { to: "/pools", label: "Pools" };
   expect(phoneBack("/pools/p_1", undefined, pools)).toBe(pools);
 });
+
+test("a Settings section leads back to the list of sections on phones, and the list to More", () => {
+  const own = { to: "/settings", label: "Settings" };
+  expect(phoneBack("/settings/host", undefined, own)).toEqual(own);
+  expect(phoneBack("/settings", undefined, undefined)).toEqual({ to: "/more", label: "More" });
+});

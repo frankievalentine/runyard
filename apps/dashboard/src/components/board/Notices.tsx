@@ -80,7 +80,7 @@ export function Notices({ view }: { view: YardView }) {
           title: known?.title ?? `This host: ${c.title}`,
           body: known?.body === "detail" ? c.detail : (c.fix ?? c.detail),
           icon: known?.icon,
-          open: () => void navigate({ to: "/settings/account", hash: "host" }),
+          open: () => void navigate({ to: "/settings/host", hash: "host" }),
         };
       }),
   ];

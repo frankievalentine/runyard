@@ -23,8 +23,8 @@ export function SshKeyCard() {
   ) : (
     <p className="text-[12.5px] text-tt-ink-2">
       Runyard couldn't create its SSH key and is using the Runyard host's keys.{" "}
-      <Link to="/settings/account" className="font-semibold text-tt-ink underline">
-        Fix it in Getting started
+      <Link to="/settings/host" hash="host" className="font-semibold text-tt-ink underline">
+        See the fix in Settings
       </Link>
     </p>
   );

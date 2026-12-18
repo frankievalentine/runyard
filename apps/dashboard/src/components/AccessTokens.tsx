@@ -7,6 +7,7 @@ import { ErrorText } from "./ui.tsx";
 import { Panel, Row, ttButton } from "./tt.tsx";
 import {
   DialogButtons,
+  RowText,
   SIcon,
   TtConfirm,
   TtDialog,
@@ -89,7 +90,7 @@ export function AccessTokens({ admin }: { admin: boolean }) {
       id="tokens"
       title={
         <span className="inline-flex items-center gap-1.5">
-          Access tokens for AI agents
+          Access tokens
           <InfoTip label="access tokens">
             <TipText
               what="An AI agent connects to Runyard over MCP with one of these. It acts as you, never with more access than you have."
@@ -125,10 +126,11 @@ export function AccessTokens({ admin }: { admin: boolean }) {
       )}
       {tokens.error && <ErrorText className="px-4 pb-3" error={tokens.error} />}
       {tokens.data?.length === 0 && !created && (
-        <p className="px-4 pb-1 text-[13px] text-tt-ink-2">
-          <b className="font-semibold text-tt-ink">No tokens yet.</b> Create one to let an AI agent
-          read your CI.
-        </p>
+        // Laid out like the other cards' empty rows: the state, then what to do under it.
+        <Row className="!border-t-0">
+          <SIcon name="key" />
+          <RowText title="No tokens yet" detail="Create one to let an AI agent read your CI." />
+        </Row>
       )}
       {tokens.data?.map((t) => (
         <Row key={t.id} className="flex-wrap">

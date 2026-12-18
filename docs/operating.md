@@ -28,7 +28,7 @@ A fresh install prints its setup code there.
 
 ## Upgrading
 
-**Settings ▸ Version** shows which Runyard runs and, once a day, asks GitHub for the latest
+**Settings ▸ This host ▸ Version** shows which Runyard runs and, once a day, asks GitHub for the latest
 release. When there's a newer one, it gives admins the command that updates this host the way it
 was installed, to copy and run in a terminal there; Runyard doesn't replace itself. Admins can
 turn the daily check off there, and **Check now** checks whenever they like.

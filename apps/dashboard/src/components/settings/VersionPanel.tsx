@@ -4,7 +4,7 @@ import { api, call } from "../../api.ts";
 import { timeAgo } from "../../lib/format.ts";
 import { useNow } from "../../lib/now.ts";
 import { sessionQuery, updatesQuery } from "../../lib/queries.ts";
-import { CodeBlock, Toggle, TtError } from "../machine/parts.tsx";
+import { CodeBlock, TtError } from "../machine/parts.tsx";
 import { Chip, Panel, Row } from "../tt.tsx";
 import { Kvh, Note, RowText, SIcon, rowButton } from "./parts.tsx";
 
@@ -91,11 +91,19 @@ export function VersionPanel() {
           )}
           {admin && (
             <Row>
-              <span className="min-w-0 flex-1">
-                <Toggle checked={s.enabled} onChange={(on) => setEnabled.mutate(on)}>
-                  <span className="font-normal">Check GitHub for a new release once a day</span>
-                </Toggle>
-              </span>
+              {/* The box sits where the row above has its icon, and the words line up with its
+                  title, so the two rows read as one list. */}
+              <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-[13px] text-tt-ink-2">
+                <span className="flex w-[18px] flex-none justify-center">
+                  <input
+                    type="checkbox"
+                    className="accent-tt-ink"
+                    checked={s.enabled}
+                    onChange={(e) => setEnabled.mutate(e.target.checked)}
+                  />
+                </span>
+                Check GitHub for a new release once a day
+              </label>
               <button
                 type="button"
                 className={rowButton.secondary}

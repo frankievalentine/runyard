@@ -51,29 +51,34 @@ export function PageHead({
   back = useBack(back);
   return (
     <header className={`mb-[18px] ${stickyHead} lg:mb-0 lg:pb-[18px]`}>
-      {back && (
-        <Link
-          to={back.to}
-          hash={"hash" in back ? back.hash : undefined}
-          className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-semibold text-tt-ink-2 hover:text-tt-ink"
-        >
-          <span aria-hidden>‹</span> {back.label}
-        </Link>
-      )}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-3.5">
-          {sign}
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-[34px] leading-none font-extrabold tracking-[-.005em] break-words [font-stretch:78%]">
-                {title}
-              </h1>
-              {status}
+      {/* On desktop the title sits a little below the sidebar card's edge, near its name and logo. */}
+      <div className="lg:pt-2.5">
+        {back && (
+          <Link
+            to={back.to}
+            hash={"hash" in back ? back.hash : undefined}
+            className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-semibold text-tt-ink-2 hover:text-tt-ink"
+          >
+            <span aria-hidden>‹</span> {back.label}
+          </Link>
+        )}
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3.5">
+            {sign}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-[34px] leading-none font-extrabold tracking-[-.005em] break-words [font-stretch:78%]">
+                  {title}
+                </h1>
+                {status}
+              </div>
+              {lede && <p className="mt-1.5 text-[14px] text-tt-ink-2">{lede}</p>}
             </div>
-            {lede && <p className="mt-1.5 text-[14px] text-tt-ink-2">{lede}</p>}
           </div>
+          {/* A button is taller than the title; it overhangs the line instead of pushing the title
+            down, so every page's title sits at the same height, with actions or without. */}
+          {actions && <div className="-my-[5px] flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
     </header>
   );

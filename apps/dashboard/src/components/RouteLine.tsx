@@ -5,7 +5,7 @@ import { Icon } from "./icons.tsx";
 export type Stop = { id: string; label: string; done: boolean };
 
 /**
- * Getting started as a line with stops, like a route on a station map: done stops filled, the
+ * A route as a line with stops, like a route on a station map: done stops filled, the
  * current one an orange dot with a soft ring. The filled stretch of line follows the current stop
  * (GSAP). Done stops can be selected to look back at them. `dark` draws it on a board's black.
  */

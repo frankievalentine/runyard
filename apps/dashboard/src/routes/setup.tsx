@@ -41,7 +41,7 @@ const CLAIM_BOARD: BoardRow[] = [
 const PASSKEY_BOARD: BoardRow[] = [
   { job: "Admin", status: "Created", tone: "go" },
   { job: "Passkey", status: "Optional" },
-  { job: "Next stop", status: "Getting started", tone: "moving" },
+  { job: "Next stop", status: "Setup", tone: "moving" },
 ];
 
 /** Claiming a new install with the setup code it printed, then offering a passkey. */
@@ -73,7 +73,7 @@ function Claim({ onClaimed }: { onClaimed: (claimed: boolean) => void }) {
       call(api.setup.$post({ json: { code, ...(username ? { username, password } : {}) } })),
     onSuccess: (next) => {
       queryClient.setQueryData(sessionQuery.queryKey, next);
-      // A new install heads for Getting started, after a passkey if this browser can make one.
+      // A new install heads into setup, after a passkey if this browser can make one.
       if (passkeysAvailable()) onClaimed(true);
       else void navigate({ to: "/start" });
     },
@@ -177,7 +177,7 @@ function Claim({ onClaimed }: { onClaimed: (claimed: boolean) => void }) {
   );
 }
 
-/** Right after claiming: add a passkey on this device, or skip to Getting started. */
+/** Right after claiming: add a passkey on this device, or skip to setup. */
 function OfferPasskey() {
   const navigate = useNavigate();
   const { data: session } = useSuspenseQuery(sessionQuery);
@@ -219,7 +219,7 @@ function OfferPasskey() {
         </div>
         <div className={authActions}>
           <button type="button" className={authPrimary} onClick={next}>
-            Continue to Getting started <span aria-hidden>→</span>
+            Continue to setup <span aria-hidden>→</span>
           </button>
         </div>
       </>

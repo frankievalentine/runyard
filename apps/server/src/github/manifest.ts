@@ -42,25 +42,30 @@ export function manifestUrl(webBase: string, org: string | null, state: string) 
   return `${webBase}${path}?state=${encodeURIComponent(state)}`;
 }
 
+/** Where GitHub's redirect back lands: the GitHub settings page, or the setup flow. */
+export type ManifestReturn = "settings" | "start";
+
 /**
  * Single-use states for the manifest flow. GitHub's redirect back is a
  * cross-site navigation, so SameSite=Strict session cookies don't arrive; the
- * state, issued to the admin who started the flow, authorizes the callback.
+ * state, issued to the admin who started the flow, authorizes the callback. Each
+ * remembers the page that started it, so the redirect back returns there.
  */
 export class ManifestStates {
-  private states = new Map<string, number>();
+  private states = new Map<string, { at: number; back: ManifestReturn }>();
 
-  issue(now = Date.now()): string {
-    for (const [s, at] of this.states) if (now - at > STATE_MS) this.states.delete(s);
+  issue(back: ManifestReturn = "settings", now = Date.now()): string {
+    for (const [s, { at }] of this.states) if (now - at > STATE_MS) this.states.delete(s);
     const state = randomToken(24);
-    this.states.set(state, now);
+    this.states.set(state, { at: now, back });
     return state;
   }
 
-  consume(state: string, now = Date.now()): boolean {
-    const at = this.states.get(state);
+  /** The page to return to, or null for an unknown, used or expired state. */
+  consume(state: string, now = Date.now()): ManifestReturn | null {
+    const entry = this.states.get(state);
     this.states.delete(state);
-    return at !== undefined && now - at <= STATE_MS;
+    return entry !== undefined && now - entry.at <= STATE_MS ? entry.back : null;
   }
 }
 

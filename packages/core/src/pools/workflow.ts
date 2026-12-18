@@ -41,7 +41,7 @@ export const poolLabel = (pool: Pick<Pool, "name">): string => `runyard-pool-${p
 
 /**
  * Actions the workflows use, each pinned to the commit behind a release so a moved tag can't
- * change what runs; the tag stays in a comment for updates (checked 2026-11-17).
+ * change what runs; the tag stays in a comment for updates (checked 2026-12-17).
  *
  * GitHub's runner runs JavaScript actions with its own Node 24 (Node 20 was removed on
  * 2026-09-23), so GitHub files use the latest releases. Forgejo runs them with the Node.js on the
@@ -60,7 +60,7 @@ const ACTIONS = {
       "https://data.forgejo.org/actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0",
   },
   setupNode: {
-    github: "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0",
+    github: "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0",
     forgejo:
       "https://data.forgejo.org/actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0",
   },
@@ -70,9 +70,9 @@ const ACTIONS = {
       "https://github.com/oven-sh/setup-bun@ecf28ddc73e819eb6fa29df6b34ef8921c743461 # v2.1.3",
   },
   setupVp: {
-    github: "voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0",
+    github: "voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1",
     forgejo:
-      "https://github.com/voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0",
+      "https://github.com/voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1",
   },
 } as const;
 
@@ -200,12 +200,8 @@ function setup(forge: ForgeKind, tool: FrontendTool): string[] {
         "      - run: bun install --frozen-lockfile",
       ];
     case "vite-plus":
-      return [
-        `      - uses: ${ACTIONS.setupVp[forge]}`,
-        "        with:",
-        "          cache: true",
-        "      - run: vp install",
-      ];
+      // setup-vp runs `vp install` itself (its run-install input is on by default).
+      return [`      - uses: ${ACTIONS.setupVp[forge]}`, "        with:", "          cache: true"];
   }
 }
 

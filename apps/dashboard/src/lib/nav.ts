@@ -32,14 +32,7 @@ export function phoneTabFor(pathname: string, from?: "more"): PhoneTabKey {
 }
 
 /** The pages the More tab opens directly; on phones each leads back to More. */
-const MORE_PAGES = new Set([
-  "/pools",
-  "/boat",
-  "/settings",
-  "/settings/account",
-  "/settings/connections",
-  "/settings/users",
-]);
+const MORE_PAGES = new Set(["/pools", "/boat", "/settings"]);
 
 /**
  * A page's back link on phones: More, for a page More opened (or one it opens directly, however

@@ -26,6 +26,7 @@ describe("setup", () => {
       tailscaleLogin: null,
       tailscaleUser: false,
       setupDismissed: false,
+      setupOver: false,
       setupRequired: true,
     });
   });

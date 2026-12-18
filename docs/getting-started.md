@@ -40,15 +40,18 @@ Runyard prints a one-time setup code when it first starts: in the terminal, or i
 it runs as a service (see [Logs](operating.md#logs)). Open the dashboard, enter the code and
 create the first admin. Runyard then offers to add a passkey, so you can sign in with Touch ID,
 Windows Hello or a security key; **Skip for now** leaves it for **Settings ▸ Account**.
-**Getting started** on the Board then walks through the rest.
+Runyard then takes you through setup, one step at a time on one page: steps 3 to 7 below. You can
+leave at any point; **Finish setup** in the sidebar brings you back to where you were. Once a
+job has run on one of your runners, setup is over for everyone: the link and the setup page go
+away.
 
 ![The Claim your Runyard page on a new install: the one-time setup code entered, then the first admin's username](assets/getting-started/claim.png)
 
-![The Getting started route on a new install, at its first stop: connect GitHub or Forgejo](assets/getting-started/start.png)
+![Setup on a new install, at its first step: connect GitHub or Forgejo](assets/getting-started/start.png)
 
 ## 3. Connect your forge
 
-Under **Settings ▸ Connections**:
+In setup, or later under **Settings ▸ Connections**:
 
 - **GitHub:** Runyard creates its own GitHub App. You confirm it on GitHub, then install it on
   your account or organization and choose its repositories.

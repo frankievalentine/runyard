@@ -16,7 +16,7 @@ export type SetupDeps = {
 export function setupRoutes({ db, setupChecks, tailnetState, ssh }: SetupDeps) {
   return (
     new Hono<AppEnv>()
-      /** The control machine's setup checks, for the Getting started page. */
+      /** The control machine's setup checks, for setup and Settings. */
       .get("/setup/checks", requireAdmin(), async (c) => c.json(await setupChecks()))
       /** Runyard's public key, for machines to authorize. Null if it couldn't be created. */
       .get("/setup/ssh-key", requireAdmin(), async (c) => {
